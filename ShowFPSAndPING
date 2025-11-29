@@ -1,0 +1,75 @@
+---script show fps by bao9002
+local RunService = game:GetService("RunService")
+local Stats = game:GetService("Stats")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+
+if CoreGui:FindFirstChild("MiniStats") then 
+    CoreGui.MiniStats:Destroy() 
+end
+local playerGui = Players.LocalPlayer:FindFirstChild("PlayerGui")
+if playerGui and playerGui:FindFirstChild("MiniStats") then 
+    playerGui.MiniStats:Destroy() 
+end
+
+local screen = Instance.new("ScreenGui")
+screen.Name = "MiniStats"
+screen.ResetOnSpawn = false
+pcall(function() screen.Parent = CoreGui end)
+if not screen.Parent then screen.Parent = playerGui end
+
+local frame = Instance.new("Frame", screen)
+frame.Size = UDim2.new(0, 110, 0, 30)
+frame.Position = UDim2.new(1, -130, 0, 50)
+frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+frame.BorderSizePixel = 0
+frame.Active = true
+
+local corner = Instance.new("UICorner", frame)
+corner.CornerRadius = UDim.new(0, 6)
+
+local label = Instance.new("TextLabel", frame)
+label.Size = UDim2.new(1, 0, 1, 0)
+label.BackgroundTransparency = 1
+label.TextColor3 = Color3.fromRGB(255, 255, 255)
+label.TextSize = 12
+label.Font = Enum.Font.GothamBold
+label.Text = "Loading..."
+
+local dragging, dragInput, dragStart, startPos
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+frame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+local last = tick()
+local frames = 0
+RunService.Heartbeat:Connect(function()
+    frames = frames + 1
+    local curr = tick()
+    if curr - last >= 1 then
+        local fps = math.floor(frames / (curr - last))
+        local ping = 0
+        pcall(function() ping = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue()) end)
+        label.Text = string.format("FPS: %d | Ping: %d", fps, ping)
+        if ping > 150 then label.TextColor3 = Color3.fromRGB(255, 80, 80) else label.TextColor3 = Color3.fromRGB(255, 255, 255) end
+        frames = 0
+        last = curr
+    end
+end)
